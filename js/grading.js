@@ -31,16 +31,16 @@ window.GradingModule = {
             <div id="grading-list" class="space-y-5 hidden"></div>
         `;
 
-        try {
-            this.state.exams = await API.post('getExams');
-            const sel = document.getElementById('grade-exam-filter');
-            if (sel) {
-                sel.innerHTML = `<option value="">ทุกชุดข้อสอบ</option>` +
-                    this.state.exams.map(e => `<option value="${e.id}">${App.escapeHtml(e.examCode)} — ${App.escapeHtml(e.subject)}</option>`).join('');
-            }
-        } catch (e) {}
-
-        await this.loadPending();
+        const [examsRes] = await Promise.all([
+            App.getExamsCached().catch(() => []),
+            this.loadPending()
+        ]);
+        this.state.exams = examsRes;
+        const sel = document.getElementById('grade-exam-filter');
+        if (sel) {
+            sel.innerHTML = `<option value="">ทุกชุดข้อสอบ</option>` +
+                this.state.exams.map(e => `<option value="${e.id}">${App.escapeHtml(e.examCode)} — ${App.escapeHtml(e.subject)}</option>`).join('');
+        }
     },
 
     async loadPending() {

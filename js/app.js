@@ -6,7 +6,21 @@ const App = {
         currentUser: null,       // สำหรับครู / ผู้ดูแลระบบเท่านั้น
         currentRoute: 'student_entry',
         verifiedExam: null,      // ข้อมูลชุดข้อสอบหลังนักเรียนกรอกรหัสห้องสอบ
+        examsCache: null,        // Cache รายชื่อชุดข้อสอบฝั่งครู ลดการยิง API ซ้ำ
         loadedModules: {}
+    },
+
+    async getExamsCached(force = false) {
+        if (!force && Array.isArray(this.state.examsCache)) {
+            return this.state.examsCache;
+        }
+        const list = await API.post('getExams');
+        this.state.examsCache = list;
+        return list;
+    },
+
+    invalidateExamsCache() {
+        this.state.examsCache = null;
     },
 
     init() {
@@ -311,6 +325,8 @@ const App = {
         if (prefill) {
             this.handleVerifyCode({ preventDefault() {} });
         }
+        // Preload exam_runner.js ล่วงหน้าระหว่างที่เด็กกรอกรหัส/ชื่อ เพื่อเปิดห้องสอบได้ทันที
+        setTimeout(() => this.loadScriptOnce('js/exam_runner.js', 'ExamRunner', () => {}), 400);
     },
 
     async handleVerifyCode(e) {
@@ -597,6 +613,9 @@ const App = {
 
         try {
             const stats = await API.post('getDashboardStats');
+            if (Array.isArray(stats.exams)) {
+                this.state.examsCache = stats.exams;
+            }
             document.getElementById('dash-stats-grid').innerHTML = `
                 <div class="glass-panel p-5 rounded-2xl hover-lift cursor-pointer" onclick="App.navigate('exams')">
                     <p class="text-xs font-medium text-slate-500">ชุดข้อสอบที่เปิดสอบ</p>

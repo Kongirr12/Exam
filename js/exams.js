@@ -110,7 +110,7 @@ window.ExamsModule = {
 
     async loadExams() {
         try {
-            this.state.exams = await API.post('getExams');
+            this.state.exams = await App.getExamsCached(true);
             document.getElementById('exams-loader').classList.add('hidden');
             const grid = document.getElementById('exams-grid');
             grid.classList.remove('hidden');
@@ -180,6 +180,7 @@ window.ExamsModule = {
     async toggleStatus(id, newStatus) {
         try {
             await API.post('updateExam', { id, status: newStatus });
+            App.invalidateExamsCache();
             App.toast(newStatus === 'Active' ? 'เปิดห้องสอบเรียบร้อยแล้ว' : 'ปิดรอบสอบเรียบร้อยแล้ว', 'success');
             await this.loadExams();
         } catch (err) {
@@ -248,6 +249,7 @@ window.ExamsModule = {
                 await API.post('createExam', payload);
                 App.toast('สร้างชุดข้อสอบใหม่เรียบร้อย', 'success');
             }
+            App.invalidateExamsCache();
             this.closeFormModal();
             await this.loadExams();
         } catch (err) {
@@ -262,6 +264,7 @@ window.ExamsModule = {
         if (!confirm(`ยืนยันการลบชุดข้อสอบ "${name}" ?`)) return;
         try {
             await API.post('deleteExam', { id });
+            App.invalidateExamsCache();
             App.toast('ลบชุดข้อสอบแล้ว', 'info');
             await this.loadExams();
         } catch (err) {

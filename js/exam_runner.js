@@ -40,7 +40,8 @@ window.ExamRunner = {
 
         this.renderLayout();
         this.startTimer();
-        this.startHeartbeat(sessionPayload.heartbeatSec || 25);
+        this.startHeartbeat(sessionPayload.heartbeatSec || 30);
+        this.preloadImages();
 
         // เริ่มระบบกันโกง (Anti-Cheat)
         if (window.AntiCheat) {
@@ -72,6 +73,17 @@ window.ExamRunner = {
 
     getDraftStorageKey() {
         return 'examguard_draft_' + this.sessionId;
+    },
+
+    preloadImages() {
+        // โหลดภาพประกอบล่วงหน้าแบบค่อยเป็นค่อยไป เพื่อให้เปิดข้อถัดไปเห็นภาพทันทีไม่กระพริบ
+        const urls = this.questions.map(q => q.imageUrl).filter(Boolean);
+        urls.forEach((url, idx) => {
+            setTimeout(() => {
+                const img = new Image();
+                img.src = url;
+            }, idx * 120);
+        });
     },
 
     cleanupTimers() {

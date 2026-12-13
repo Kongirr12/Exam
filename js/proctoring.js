@@ -49,16 +49,16 @@ window.ProctoringModule = {
             <div id="proctor-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 hidden"></div>
         `;
 
-        try {
-            this.state.exams = await API.post('getExams');
-            const sel = document.getElementById('proc-exam-filter');
-            if (sel) {
-                sel.innerHTML = `<option value="">ทุกชุดข้อสอบ</option>` +
-                    this.state.exams.map(e => `<option value="${e.id}">${App.escapeHtml(e.examCode)} — ${App.escapeHtml(e.subject)}</option>`).join('');
-            }
-        } catch (e) {}
-
-        await this.loadSessions(false);
+        const [examsRes] = await Promise.all([
+            App.getExamsCached().catch(() => []),
+            this.loadSessions(false)
+        ]);
+        this.state.exams = examsRes;
+        const sel = document.getElementById('proc-exam-filter');
+        if (sel) {
+            sel.innerHTML = `<option value="">ทุกชุดข้อสอบ</option>` +
+                this.state.exams.map(e => `<option value="${e.id}">${App.escapeHtml(e.examCode)} — ${App.escapeHtml(e.subject)}</option>`).join('');
+        }
         this.state.interval = setInterval(() => {
             if (App.state.currentRoute === 'proctoring') {
                 this.loadSessions(true);

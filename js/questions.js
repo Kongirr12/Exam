@@ -48,16 +48,16 @@ window.QuestionsModule = {
             <div id="questions-list" class="space-y-3.5 hidden"></div>
         `;
 
-        try {
-            this.state.exams = await API.post('getExams');
-            const sel = document.getElementById('qb-exam-filter');
-            if (sel) {
-                sel.innerHTML = `<option value="">ทุกชุดข้อสอบ</option>` +
-                    this.state.exams.map(e => `<option value="${e.id}" ${e.id === this.state.selectedExamId ? 'selected' : ''}>${App.escapeHtml(e.examCode)} — ${App.escapeHtml(e.subject)}</option>`).join('');
-            }
-        } catch (e) {}
-
-        await this.loadQuestions();
+        const [examsRes] = await Promise.all([
+            App.getExamsCached().catch(() => []),
+            this.loadQuestions()
+        ]);
+        this.state.exams = examsRes;
+        const sel = document.getElementById('qb-exam-filter');
+        if (sel) {
+            sel.innerHTML = `<option value="">ทุกชุดข้อสอบ</option>` +
+                this.state.exams.map(e => `<option value="${e.id}" ${e.id === this.state.selectedExamId ? 'selected' : ''}>${App.escapeHtml(e.examCode)} — ${App.escapeHtml(e.subject)}</option>`).join('');
+        }
     },
 
     async onExamChange() {

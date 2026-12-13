@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamGuard — ระบบสอบออนไลน์ โรงเรียนมหาชัยพิทยาคาร</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='grad' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%232563eb'/><stop offset='100%' stop-color='%234f46e5'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23grad)'/><text x='50%' y='53%' dominant-baseline='central' text-anchor='middle' font-family='system-ui, sans-serif' font-size='62' font-weight='bold' fill='white'>E</text></svg>" id="favicon">
+
+    <!-- Google Fonts: Prompt (Thai UI) + JetBrains Mono (Code) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Chart.js for Results & Item Analysis -->
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        danger: {
+                            50: '#fef2f2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.82);
+            --glass-border: rgba(226, 232, 240, 0.85);
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .hover-lift {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hover-lift:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.1);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.28s ease-out forwards; }
+
+        .premium-input {
+            @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm sm:text-base outline-none transition-all duration-200 hover:border-slate-300 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15 placeholder-slate-400;
+        }
+
+        .premium-btn {
+            @apply inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-primary-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:from-primary-500 hover:to-indigo-500 hover:shadow-lg hover:shadow-primary-500/25 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+        }
+
+        .premium-btn-outline {
+            @apply inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+        }
+
+        .exam-no-select {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 text-slate-800 antialiased min-h-screen flex flex-col font-sans selection:bg-primary-100 selection:text-primary-700">
+
+    <!-- Navbar -->
+    <nav id="navbar" class="glass-header sticky top-0 z-40 w-full border-b border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <button onclick="App.goHome()" class="flex items-center gap-2.5 text-left group">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-600 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-primary-500/25 group-hover:scale-105 transition-transform">
+                        E
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg tracking-tight text-slate-800 block leading-none">ExamGuard</span>
+                        <span class="text-[11px] text-slate-500 hidden sm:block">ระบบสอบออนไลน์ โรงเรียนมหาชัยพิทยาคาร</span>
+                    </div>
+                </button>
+                <div id="nav-actions" class="flex items-center gap-3"></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="app-container" class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative">
+        <div class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600"></div>
+        </div>
+    </main>
+
+    <!-- Global Toast Notification -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[120] space-y-2 pointer-events-none"></div>
+
+    <!-- Image Zoom Lightbox Modal -->
+    <div id="img-lightbox" class="fixed inset-0 z-[130] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4" onclick="closeImageLightbox()">
+        <div class="relative max-w-5xl max-h-[92vh] flex flex-col items-center" onclick="event.stopPropagation()">
+            <button onclick="closeImageLightbox()" class="absolute -top-11 right-0 text-white/90 hover:text-white bg-white/15 hover:bg-white/25 rounded-full px-4 py-1.5 text-sm font-medium flex items-center gap-1.5">
+                ✕ ปิดภาพ (ESC)
+            </button>
+            <img id="img-lightbox-src" src="" alt="ภาพประกอบข้อสอบ" class="max-w-full max-h-[85vh] rounded-xl shadow-2xl bg-white p-1.5 object-contain">
+        </div>
+    </div>
+
+    <script>
+        window.openImageLightbox = function(url) {
+            const modal = document.getElementById('img-lightbox');
+            document.getElementById('img-lightbox-src').src = url;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+        window.closeImageLightbox = function() {
+            const modal = document.getElementById('img-lightbox');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('img-lightbox-src').src = '';
+        };
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') window.closeImageLightbox();
+        });
+    </script>
+
+    <!-- Core App Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/anticheat.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -29,7 +29,7 @@ const API = {
     },
 
     async post(action, payload = {}, opts = {}) {
-        const retries = opts.retries !== undefined ? opts.retries : 1;
+        const retries = opts.retries !== undefined ? opts.retries : 2;
         const url = this.getBaseUrl();
         const bodyObj = Object.assign({ action: action }, payload);
 
@@ -70,24 +70,26 @@ const API = {
 
                 if (data.status !== 'success') {
                     const errMsg = data.message || 'เกิดข้อผิดพลาดในการประมวลผล';
-                    // หากเซสชันครูหมดอายุให้เคลียร์ token แล้วพาไปหน้า login ครู
                     if (errMsg.indexOf('เซสชันหมดอายุ') >= 0 && window.App && App.state.currentUser) {
                         App.logout(true);
                     }
                     const serverErr = new Error(errMsg);
-                    serverErr.isBusinessError = true;
+                    // ถ้าเป็น LockService busy (เด็กส่งพร้อมกันทั้งห้อง) อนุญาตให้ Auto-Retry ได้!
+                    const isLockBusy = errMsg.indexOf('กำลังบันทึกข้อมูลพร้อมกัน') >= 0;
+                    serverErr.isBusinessError = !isLockBusy;
                     throw serverErr;
                 }
 
                 return data.data;
             } catch (error) {
                 lastErr = error;
-                // ไม่ retry หากเป็น business error จากฝั่ง server (เช่น รหัสผิด, ส่งซ้ำ)
                 if (error.isBusinessError || attempt >= retries) {
                     console.error(`✗ API [${action}]:`, error);
                     throw error;
                 }
-                await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
+                // สุ่มหน่วงเวลา (Jitter) กันนักเรียน 40 คนยิงซ้ำชนกันพร้อมกันอีกรอบ
+                const jitter = Math.floor(Math.random() * 900);
+                await new Promise(r => setTimeout(r, 900 * (attempt + 1) + jitter));
             }
         }
         throw lastErr;

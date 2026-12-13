@@ -89,6 +89,7 @@ window.ExamRunner = {
     cleanupTimers() {
         clearInterval(this.timerInterval);
         clearInterval(this.heartbeatInterval);
+        clearTimeout(this._hbStartTimer);
         clearTimeout(this._inputSaveTimer);
         if (this._beforeUnloadHandler) {
             window.removeEventListener('beforeunload', this._beforeUnloadHandler);
@@ -496,10 +497,15 @@ window.ExamRunner = {
     },
 
     startHeartbeat(sec) {
-        const ms = Math.max(15, Number(sec) || 25) * 1000;
-        this.heartbeatInterval = setInterval(() => {
-            if (!this.isSubmitting) this.sendHeartbeat();
-        }, ms);
+        const ms = Math.max(20, Number(sec) || 35) * 1000;
+        // สุ่มหน่วงเริ่มต้น 0–12 วินาที เพื่อกระจายโหลดไม่ให้เด็กทั้งห้อง 40 คนยิง Heartbeat ชนกันวินาทีเดียวกัน
+        const initialJitter = Math.floor(Math.random() * 12000);
+        this._hbStartTimer = setTimeout(() => {
+            if (this.isSubmitting) return;
+            this.heartbeatInterval = setInterval(() => {
+                if (!this.isSubmitting) this.sendHeartbeat();
+            }, ms);
+        }, initialJitter);
     },
 
     async sendHeartbeat() {
@@ -628,7 +634,7 @@ window.ExamRunner = {
                 submitReason: reason || (isAuto ? 'ส่งอัตโนมัติ' : 'นักเรียนกดส่งข้อสอบเอง'),
                 cheatCount: window.AntiCheat ? window.AntiCheat.cheatCount : 0,
                 cheatLogs: window.AntiCheat ? window.AntiCheat.cheatLogs : []
-            }, { retries: 2 });
+            }, { retries: 3 });
 
             // สำเร็จ! หยุดตัวจับเวลา + ปิด Anti-Cheat + ล้าง draft ในเครื่อง
             this.cleanupTimers();

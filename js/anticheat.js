@@ -49,10 +49,14 @@ window.AntiCheat = {
             },
             blur: function() {
                 if (!self.isActive) return;
+                // ข้ามกรณีเด็กกำลังเปิด Dropdown (<select>) ในข้อจับคู่บนมือถือ/แท็บเล็ต
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (activeTag === 'SELECT') return;
                 // หน่วง 1.5 วินาที กันเด้งเตือนผิดพลาดจากป๊อปอัปแจ้งเตือนของระบบปฏิบัติการ
                 clearTimeout(self._blurTimer);
                 self._blurTimer = setTimeout(function() {
-                    if (self.isActive && !document.hasFocus()) {
+                    const tagNow = document.activeElement ? document.activeElement.tagName : '';
+                    if (self.isActive && !document.hasFocus() && tagNow !== 'SELECT') {
                         self.triggerCheat('ออกนอกหน้าต่างข้อสอบ (Window Lost Focus)');
                     }
                 }, 1500);

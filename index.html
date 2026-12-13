@@ -111,6 +111,13 @@
             -webkit-user-select: none;
             user-select: none;
         }
+        /* ป้องกัน iOS Safari บล็อกการพิมพ์ในช่องคำตอบสั้น/อัตนัย */
+        .exam-no-select input,
+        .exam-no-select textarea,
+        .exam-no-select select {
+            -webkit-user-select: text;
+            user-select: text;
+        }
     </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 text-slate-800 antialiased min-h-screen flex flex-col font-sans selection:bg-primary-100 selection:text-primary-700">

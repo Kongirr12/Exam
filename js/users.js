@@ -91,29 +91,42 @@ window.UsersModule = {
         await this.loadUsers();
     },
 
-    async loadUsers() {
+    renderUsersTable() {
+        const loader = document.getElementById('users-loader');
+        const wrap = document.getElementById('users-table-wrap');
+        const tbody = document.getElementById('users-tbody');
+        if (!tbody) return;
+        if (loader) loader.classList.add('hidden');
+        if (wrap) wrap.classList.remove('hidden');
+        tbody.innerHTML = this.state.users.map(u => `
+            <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5 font-mono font-semibold text-slate-800">${App.escapeHtml(u.id)}</td>
+                <td class="px-5 py-3.5">
+                    <div class="font-medium text-slate-800">${App.escapeHtml(u.name)}</div>
+                    <div class="text-xs text-slate-400">${App.escapeHtml(u.email || '-')}</div>
+                </td>
+                <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.role === 'Admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${App.escapeHtml(u.role)}</span></td>
+                <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${App.escapeHtml(u.status)}</span></td>
+                <td class="px-5 py-3.5 text-right space-x-2">
+                    <button onclick="UsersModule.openModal('${App.escapeHtml(u.id)}')" class="text-primary-600 hover:underline text-xs font-semibold">แก้ไข</button>
+                    <button onclick="UsersModule.deleteUser('${App.escapeHtml(u.id)}')" class="text-rose-600 hover:underline text-xs font-semibold">ลบ</button>
+                </td>
+            </tr>
+        `).join('');
+    },
+
+    async loadUsers(force = false) {
+        const cached = !force ? App.cache.get('users', 180000) : null;
+        if (cached) {
+            this.state.users = cached;
+            this.renderUsersTable();
+        }
         try {
             this.state.users = await API.post('getUsers');
-            document.getElementById('users-loader').classList.add('hidden');
-            document.getElementById('users-table-wrap').classList.remove('hidden');
-            const tbody = document.getElementById('users-tbody');
-            tbody.innerHTML = this.state.users.map(u => `
-                <tr class="hover:bg-slate-50/70">
-                    <td class="px-5 py-3.5 font-mono font-semibold text-slate-800">${App.escapeHtml(u.id)}</td>
-                    <td class="px-5 py-3.5">
-                        <div class="font-medium text-slate-800">${App.escapeHtml(u.name)}</div>
-                        <div class="text-xs text-slate-400">${App.escapeHtml(u.email || '-')}</div>
-                    </td>
-                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.role === 'Admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${App.escapeHtml(u.role)}</span></td>
-                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${App.escapeHtml(u.status)}</span></td>
-                    <td class="px-5 py-3.5 text-right space-x-2">
-                        <button onclick="UsersModule.openModal('${App.escapeHtml(u.id)}')" class="text-primary-600 hover:underline text-xs font-semibold">แก้ไข</button>
-                        <button onclick="UsersModule.deleteUser('${App.escapeHtml(u.id)}')" class="text-rose-600 hover:underline text-xs font-semibold">ลบ</button>
-                    </td>
-                </tr>
-            `).join('');
+            App.cache.set('users', this.state.users);
+            this.renderUsersTable();
         } catch (err) {
-            App.toast('โหลดรายชื่อผู้ใช้ไม่สำเร็จ: ' + err.message, 'error');
+            if (!cached) App.toast('โหลดรายชื่อผู้ใช้ไม่สำเร็จ: ' + err.message, 'error');
         }
     },
 
@@ -157,8 +170,9 @@ window.UsersModule = {
                 status: document.getElementById('um-status').value
             });
             App.toast('บันทึกข้อมูลผู้ใช้เรียบร้อย', 'success');
+            App.cache.invalidate('users');
             this.closeModal();
-            await this.loadUsers();
+            await this.loadUsers(true);
         } catch (err) {
             App.toast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
         } finally {
@@ -171,7 +185,8 @@ window.UsersModule = {
         try {
             await API.post('deleteUser', { id });
             App.toast('ลบบัญชีเรียบร้อย', 'info');
-            await this.loadUsers();
+            App.cache.invalidate('users');
+            await this.loadUsers(true);
         } catch (err) {
             App.toast('ลบไม่สำเร็จ: ' + err.message, 'error');
         }

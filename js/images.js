@@ -34,34 +34,46 @@ window.ImagesModule = {
         await this.loadImages();
     },
 
-    async loadImages() {
-        try {
-            this.state.images = await API.post('getImages');
-            document.getElementById('images-loader').classList.add('hidden');
-            const grid = document.getElementById('images-grid');
-            grid.classList.remove('hidden');
+    renderImagesGrid() {
+        const loader = document.getElementById('images-loader');
+        const grid = document.getElementById('images-grid');
+        if (!grid) return;
+        if (loader) loader.classList.add('hidden');
+        grid.classList.remove('hidden');
 
-            if (this.state.images.length === 0) {
-                grid.innerHTML = `<div class="col-span-full glass-panel rounded-2xl p-12 text-center text-slate-400">ยังไม่มีรูปภาพในคลัง</div>`;
-                return;
-            }
+        if (this.state.images.length === 0) {
+            grid.innerHTML = `<div class="col-span-full glass-panel rounded-2xl p-12 text-center text-slate-400">ยังไม่มีรูปภาพในคลัง</div>`;
+            return;
+        }
 
-            grid.innerHTML = this.state.images.map(img => `
-                <div class="glass-panel rounded-2xl overflow-hidden flex flex-col hover-lift">
-                    <div class="h-36 bg-white flex items-center justify-center p-2 border-b border-slate-100">
-                        <img src="${App.escapeHtml(img.url)}" alt="${App.escapeHtml(img.name)}" onclick="openImageLightbox('${App.escapeHtml(img.url)}')" class="max-h-full max-w-full object-contain cursor-zoom-in">
-                    </div>
-                    <div class="p-3 flex flex-col gap-2">
-                        <p class="text-xs font-semibold text-slate-700 truncate" title="${App.escapeHtml(img.name)}">${App.escapeHtml(img.name)}</p>
-                        <div class="flex gap-1.5">
-                            <button onclick="ImagesModule.copyURL('${App.escapeHtml(img.url)}')" class="flex-1 text-[11px] font-semibold py-1.5 rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100">คัดลอก URL</button>
-                            <button onclick="ImagesModule.deleteImage('${img.id}')" class="text-[11px] font-semibold px-2 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50">ลบ</button>
-                        </div>
+        grid.innerHTML = this.state.images.map(img => `
+            <div class="glass-panel rounded-2xl overflow-hidden flex flex-col hover-lift">
+                <div class="h-36 bg-white flex items-center justify-center p-2 border-b border-slate-100">
+                    <img src="${App.escapeHtml(img.url)}" loading="lazy" alt="${App.escapeHtml(img.name)}" onclick="openImageLightbox('${App.escapeHtml(img.url)}')" class="max-h-full max-w-full object-contain cursor-zoom-in">
+                </div>
+                <div class="p-3 flex flex-col gap-2">
+                    <p class="text-xs font-semibold text-slate-700 truncate" title="${App.escapeHtml(img.name)}">${App.escapeHtml(img.name)}</p>
+                    <div class="flex gap-1.5">
+                        <button onclick="ImagesModule.copyURL('${App.escapeHtml(img.url)}')" class="flex-1 text-[11px] font-semibold py-1.5 rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100">คัดลอก URL</button>
+                        <button onclick="ImagesModule.deleteImage('${img.id}')" class="text-[11px] font-semibold px-2 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50">ลบ</button>
                     </div>
                 </div>
-            `).join('');
+            </div>
+        `).join('');
+    },
+
+    async loadImages(force = false) {
+        const cached = !force ? App.cache.get('images', 180000) : null;
+        if (cached) {
+            this.state.images = cached;
+            this.renderImagesGrid();
+        }
+        try {
+            this.state.images = await API.post('getImages');
+            App.cache.set('images', this.state.images);
+            this.renderImagesGrid();
         } catch (err) {
-            App.toast('โหลดคลังรูปภาพไม่สำเร็จ: ' + err.message, 'error');
+            if (!cached) App.toast('โหลดคลังรูปภาพไม่สำเร็จ: ' + err.message, 'error');
         }
     },
 
@@ -74,7 +86,8 @@ window.ImagesModule = {
             try {
                 await API.post('uploadImage', { base64Data: ev.target.result, name: file.name });
                 App.toast('อัปโหลดรูปภาพเรียบร้อยแล้ว', 'success');
-                await this.loadImages();
+                App.cache.invalidate('images');
+                await this.loadImages(true);
             } catch (err) {
                 App.toast('อัปโหลดไม่สำเร็จ: ' + err.message, 'error');
             }
@@ -94,7 +107,8 @@ window.ImagesModule = {
         try {
             await API.post('deleteImage', { id });
             App.toast('ลบรายการรูปภาพแล้ว', 'info');
-            await this.loadImages();
+            App.cache.invalidate('images');
+            await this.loadImages(true);
         } catch (err) {
             App.toast('ลบไม่สำเร็จ: ' + err.message, 'error');
         }

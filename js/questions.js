@@ -65,18 +65,30 @@ window.QuestionsModule = {
         await this.loadQuestions();
     },
 
-    async loadQuestions() {
+    async loadQuestions(force = false) {
         const loader = document.getElementById('questions-loader');
         const listEl = document.getElementById('questions-list');
-        loader.classList.remove('hidden');
-        listEl.classList.add('hidden');
+        const cacheKey = 'questions_' + (this.state.selectedExamId || 'ALL');
+        const cached = !force ? App.cache.get(cacheKey, 180000) : null;
+        if (cached) {
+            this.state.questions = cached;
+            if (loader) loader.classList.add('hidden');
+            if (listEl) listEl.classList.remove('hidden');
+            this.renderList();
+        } else {
+            if (loader) loader.classList.remove('hidden');
+            if (listEl) listEl.classList.add('hidden');
+        }
         try {
             this.state.questions = await API.post('getQuestions', { examId: this.state.selectedExamId });
-            loader.classList.add('hidden');
-            listEl.classList.remove('hidden');
+            App.cache.set(cacheKey, this.state.questions);
+            if (loader) loader.classList.add('hidden');
+            if (listEl) listEl.classList.remove('hidden');
             this.renderList();
         } catch (err) {
-            loader.innerHTML = `<p class="text-rose-600">โหลดคลังข้อสอบไม่สำเร็จ: ${App.escapeHtml(err.message)}</p>`;
+            if (!cached && loader) {
+                loader.innerHTML = `<p class="text-rose-600">โหลดคลังข้อสอบไม่สำเร็จ: ${App.escapeHtml(err.message)}</p>`;
+            }
         }
     },
 
@@ -320,6 +332,7 @@ window.QuestionsModule = {
                 await API.post('createQuestion', payload);
                 App.toast('เพิ่มข้อคำถามใหม่เรียบร้อย', 'success');
             }
+            App.cache.invalidate('questions_');
             this.state.selectedExamId = payload.examId;
             await this.render({ examId: payload.examId });
         } catch (err) {
@@ -334,7 +347,8 @@ window.QuestionsModule = {
         try {
             await API.post('deleteQuestion', { id });
             App.toast('ลบข้อคำถามแล้ว', 'info');
-            await this.loadQuestions();
+            App.cache.invalidate('questions_');
+            await this.loadQuestions(true);
         } catch (err) {
             App.toast('ลบไม่สำเร็จ: ' + err.message, 'error');
         }

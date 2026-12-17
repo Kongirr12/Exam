@@ -10,17 +10,66 @@ const App = {
         loadedModules: {}
     },
 
+    // Fast Client-Side SWR Cache (Memory + sessionStorage) เพื่อเปิดทุกเมนูทันทีใน 0ms
+    cache: {
+        _mem: {},
+        get(key, maxAgeMs = 120000) {
+            const now = Date.now();
+            const m = this._mem[key];
+            if (m && (now - m.ts) < maxAgeMs) return m.data;
+            try {
+                const raw = sessionStorage.getItem('eg_c_' + key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (now - parsed.ts) < maxAgeMs) {
+                        this._mem[key] = parsed;
+                        return parsed.data;
+                    }
+                }
+            } catch (e) {}
+            return null;
+        },
+        set(key, data) {
+            const entry = { ts: Date.now(), data };
+            this._mem[key] = entry;
+            try {
+                sessionStorage.setItem('eg_c_' + key, JSON.stringify(entry));
+            } catch (e) {}
+        },
+        invalidate(prefix = '') {
+            Object.keys(this._mem).forEach(k => {
+                if (!prefix || k.startsWith(prefix)) delete this._mem[k];
+            });
+            try {
+                for (let i = sessionStorage.length - 1; i >= 0; i--) {
+                    const k = sessionStorage.key(i);
+                    if (k && k.startsWith('eg_c_' + prefix)) sessionStorage.removeItem(k);
+                }
+            } catch (e) {}
+        }
+    },
+
     async getExamsCached(force = false) {
         if (!force && Array.isArray(this.state.examsCache)) {
             return this.state.examsCache;
         }
+        if (!force) {
+            const cached = this.cache.get('exams', 180000);
+            if (Array.isArray(cached)) {
+                this.state.examsCache = cached;
+                return cached;
+            }
+        }
         const list = await API.post('getExams');
         this.state.examsCache = list;
+        this.cache.set('exams', list);
         return list;
     },
 
     invalidateExamsCache() {
         this.state.examsCache = null;
+        this.cache.invalidate('exams');
+        this.cache.invalidate('dashboard');
     },
 
     init() {
@@ -45,6 +94,10 @@ const App = {
             }
         } else {
             this.navigate('student_entry');
+            // ปลุกเซิร์ฟเวอร์ GAS แบบเงียบในพื้นหลังระหว่างที่ผู้ใช้กำลังกรอกรหัสห้องสอบ/รหัสผ่าน
+            setTimeout(() => {
+                API.post('ping', {}, { retries: 0 }).catch(() => {});
+            }, 150);
         }
     },
 
@@ -176,7 +229,7 @@ const App = {
 
         const script = document.createElement('script');
         script.dataset.loading = '1';
-        const cacheBust = attempt > 0 ? `?v=2.3&r=${Date.now()}` : '?v=2.3';
+        const cacheBust = attempt > 0 ? `?v=2.4&r=${Date.now()}` : '?v=2.4';
         script.src = basePath + cacheBust;
         script.onload = () => {
             script.dataset.loading = '0';
@@ -589,14 +642,14 @@ const App = {
     // =========================================================================
     // 3) TEACHER / ADMIN DASHBOARD (ดึงข้อมูลจริง 100%)
     // =========================================================================
-    async renderAdminDashboard() {
+    async renderAdminDashboard(force = false) {
         this.container.innerHTML = `
             <div class="mb-7 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 animate-fade-in">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">แดชบอร์ดครูผู้สอน</h1>
                     <p class="text-slate-500 text-sm mt-1">ภาพรวมการสอบออนไลน์ โรงเรียนมหาชัยพิทยาคาร</p>
                 </div>
-                <button onclick="App.renderAdminDashboard()" class="premium-btn-outline text-xs py-2 gap-1.5">
+                <button onclick="App.renderAdminDashboard(true)" class="premium-btn-outline text-xs py-2 gap-1.5">
                     ↻ รีเฟรชข้อมูล
                 </button>
             </div>
@@ -669,12 +722,16 @@ const App = {
             </div>
         `;
 
-        try {
-            const stats = await API.post('getDashboardStats');
+        const paintStats = (stats) => {
+            if (this.state.currentRoute !== 'dashboard') return;
+            const gridEl = document.getElementById('dash-stats-grid');
+            const actEl = document.getElementById('dash-activity');
+            if (!gridEl || !actEl) return;
             if (Array.isArray(stats.exams)) {
                 this.state.examsCache = stats.exams;
+                this.cache.set('exams', stats.exams);
             }
-            document.getElementById('dash-stats-grid').innerHTML = `
+            gridEl.innerHTML = `
                 <div class="glass-panel p-5 rounded-2xl hover-lift cursor-pointer" onclick="App.navigate('exams')">
                     <p class="text-xs font-medium text-slate-500">ชุดข้อสอบที่เปิดสอบ</p>
                     <p class="text-2xl sm:text-3xl font-bold text-purple-600 mt-1">${stats.activeExamsCount} <span class="text-sm font-normal text-slate-400">/ ${stats.totalExamsCount}</span></p>
@@ -693,7 +750,6 @@ const App = {
                 </div>
             `;
 
-            const actEl = document.getElementById('dash-activity');
             if (!stats.recentActivities || stats.recentActivities.length === 0) {
                 actEl.innerHTML = `<p class="text-slate-400 text-center py-8">ยังไม่มีการส่งข้อสอบในขณะนี้</p>`;
             } else {
@@ -709,8 +765,22 @@ const App = {
                     `;
                 }).join('');
             }
+        };
+
+        // SWR: แสดงข้อมูลจาก Cache ทันที (0ms) แล้วอัปเดตสดในพื้นหลัง
+        const cachedDash = !force ? this.cache.get('dashboard', 180000) : null;
+        if (cachedDash) {
+            paintStats(cachedDash);
+        }
+
+        try {
+            const stats = await API.post('getDashboardStats', { forceRefresh: !!force });
+            this.cache.set('dashboard', stats);
+            paintStats(stats);
         } catch (err) {
-            App.toast('โหลดข้อมูลแดชบอร์ดไม่สำเร็จ: ' + err.message, 'error');
+            if (!cachedDash) {
+                App.toast('โหลดข้อมูลแดชบอร์ดไม่สำเร็จ: ' + err.message, 'error');
+            }
         }
     }
 };

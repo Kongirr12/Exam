@@ -99,7 +99,8 @@ window.ExamRunner = {
 
     renderLayout() {
         const stu = this.student;
-        App.container.className = 'w-full h-screen h-[100dvh] fixed inset-0 z-40 bg-slate-50 flex flex-col overflow-hidden exam-no-select';
+        // ใช้ fixed inset-0 เพียว ๆ (ไม่ใส่ h-screen) เพื่อไม่ให้ Safari iOS ดันแถบล่างหลุดจอ
+        App.container.className = 'fixed inset-0 w-full z-40 bg-slate-50 flex flex-col overflow-hidden exam-no-select';
 
         App.container.innerHTML = `
             <!-- Exam Header (Responsive: Compact & Clear on Phones) -->
@@ -146,7 +147,7 @@ window.ExamRunner = {
                 <!-- Mobile Palette Drawer -->
                 <div id="mobile-palette-modal" class="fixed inset-0 z-50 hidden lg:hidden">
                     <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="ExamRunner.toggleMobilePalette()"></div>
-                    <div class="absolute right-0 top-0 bottom-0 w-80 max-w-[90vw] h-[100dvh] bg-white shadow-2xl flex flex-col">
+                    <div class="absolute right-0 top-0 bottom-0 w-80 max-w-[90vw] bg-white shadow-2xl flex flex-col">
                         <div class="p-4 safe-top border-b border-slate-100 flex justify-between items-center">
                             <h3 class="font-bold text-slate-800">ผังข้อสอบทั้งหมด</h3>
                             <button onclick="ExamRunner.toggleMobilePalette()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold flex items-center justify-center">✕</button>
@@ -433,7 +434,7 @@ window.ExamRunner = {
         ` : '';
 
         container.innerHTML = `
-            <div class="max-w-3xl mx-auto pb-8 lg:pb-16 animate-fade-in">
+            <div class="max-w-3xl mx-auto pb-10 lg:pb-16 animate-fade-in">
                 <!-- Section & Metadata -->
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4">
                     <span class="px-2.5 sm:px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-bold">
@@ -462,17 +463,17 @@ window.ExamRunner = {
                 <!-- Answer Area -->
                 <div class="mb-6 sm:mb-8">${inputHtml}</div>
 
-                <!-- Desktop Navigation Controls (Mobile uses sticky thumb bottom bar) -->
-                <div class="hidden lg:flex items-center justify-between gap-3 pt-5 border-t border-slate-200">
+                <!-- Navigation Controls (แสดงชัดเจนใต้ตัวเลือกทุกหน้าจอ ทั้งมือถือและคอม) -->
+                <div class="flex items-center justify-between gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-slate-200">
                     <button
                         onclick="ExamRunner.goToQuestion(${index - 1})"
-                        class="premium-btn-outline px-5 py-2.5"
+                        class="premium-btn-outline flex-1 sm:flex-initial px-4 sm:px-5 py-2.5"
                         ${index === 0 ? 'disabled' : ''}
                     >← ข้อก่อนหน้า</button>
 
                     ${index === this.questions.length - 1
-                        ? `<button onclick="ExamRunner.openReviewModal()" class="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md">ตรวจสอบและส่งข้อสอบ ✓</button>`
-                        : `<button onclick="ExamRunner.goToQuestion(${index + 1})" class="premium-btn px-6 py-2.5">ข้อถัดไป →</button>`
+                        ? `<button onclick="ExamRunner.openReviewModal()" class="flex-1 sm:flex-initial bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white px-5 sm:px-6 py-2.5 rounded-xl font-bold text-sm shadow-md min-h-[42px]">ตรวจสอบและส่งข้อสอบ ✓</button>`
+                        : `<button onclick="ExamRunner.goToQuestion(${index + 1})" class="premium-btn flex-1 sm:flex-initial px-5 sm:px-6 py-2.5">ข้อถัดไป →</button>`
                     }
                 </div>
             </div>

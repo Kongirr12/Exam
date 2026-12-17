@@ -229,7 +229,7 @@ const App = {
 
         const script = document.createElement('script');
         script.dataset.loading = '1';
-        const cacheBust = attempt > 0 ? `?v=2.5&r=${Date.now()}` : '?v=2.5';
+        const cacheBust = attempt > 0 ? `?v=2.6&r=${Date.now()}` : '?v=2.6';
         script.src = basePath + cacheBust;
         script.onload = () => {
             script.dataset.loading = '0';

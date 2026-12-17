@@ -152,23 +152,81 @@ const App = {
         }
     },
 
-    loadScriptOnce(src, globalName, callback) {
+    loadScriptOnce(src, globalName, callback, attempt = 0) {
         if (window[globalName]) {
             callback();
             return;
         }
-        const existing = document.querySelector(`script[src="${src}"]`);
-        if (existing) {
-            existing.addEventListener('load', callback, { once: true });
+        // ลบแท็กที่เคยโหลดล้มเหลวทิ้งก่อน (กันค้างหมุนตลอดกาล)
+        const basePath = src.split('?')[0];
+        const existing = Array.from(document.querySelectorAll('script[src]')).find(s => {
+            const raw = s.getAttribute('src') || '';
+            return raw === basePath || raw.startsWith(basePath + '?');
+        });
+        if (existing && !existing.dataset.loadFailed && existing.dataset.loading === '1') {
+            existing.addEventListener('load', () => {
+                if (window[globalName]) callback();
+                else this.loadScriptOnce(basePath, globalName, callback, attempt + 1);
+            }, { once: true });
             return;
         }
+        if (existing && !window[globalName]) {
+            existing.remove();
+        }
+
         const script = document.createElement('script');
-        script.src = src;
-        script.onload = callback;
+        script.dataset.loading = '1';
+        const cacheBust = attempt > 0 ? `?v=2.3&r=${Date.now()}` : '?v=2.3';
+        script.src = basePath + cacheBust;
+        script.onload = () => {
+            script.dataset.loading = '0';
+            if (window[globalName]) {
+                callback();
+            } else if (attempt < 2) {
+                script.dataset.loadFailed = '1';
+                script.remove();
+                setTimeout(() => this.loadScriptOnce(basePath, globalName, callback, attempt + 1), 500 * (attempt + 1));
+            } else {
+                this.renderModuleLoadError(basePath, globalName, callback);
+            }
+        };
         script.onerror = () => {
-            this.container.innerHTML = `<div class="glass-panel p-8 rounded-2xl text-center text-rose-600">โหลดโมดูล ${src} ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ</div>`;
+            script.dataset.loading = '0';
+            script.dataset.loadFailed = '1';
+            script.remove();
+            if (attempt < 2) {
+                setTimeout(() => this.loadScriptOnce(basePath, globalName, callback, attempt + 1), 600 * (attempt + 1));
+            } else {
+                this.renderModuleLoadError(basePath, globalName, callback);
+            }
         };
         document.body.appendChild(script);
+    },
+
+    renderModuleLoadError(src, globalName, callback) {
+        this._lastFailedModule = { src, globalName, callback };
+        this.container.innerHTML = `
+            <div class="glass-panel p-8 rounded-2xl text-center max-w-md mx-auto">
+                <p class="text-rose-600 font-semibold mb-2">โหลดโมดูล ${this.escapeHtml(src)} ไม่สำเร็จ</p>
+                <p class="text-slate-500 text-sm mb-5">อาจเกิดจากสัญญาณอินเทอร์เน็ตสะดุดชั่วคราวหรือแคชเบราว์เซอร์</p>
+                <div class="flex justify-center gap-3">
+                    <button onclick="App.retryLastModule()" class="premium-btn">ลองโหลดใหม่อีกครั้ง</button>
+                    <button onclick="App.navigate('dashboard')" class="premium-btn-outline">กลับหน้าหลัก</button>
+                </div>
+            </div>
+        `;
+    },
+
+    retryLastModule() {
+        if (!this._lastFailedModule) return location.reload();
+        const { src, globalName, callback } = this._lastFailedModule;
+        this.container.innerHTML = `
+            <div class="glass-panel rounded-2xl flex justify-center items-center h-64">
+                <div class="animate-spin rounded-full h-9 w-9 border-b-2 border-primary-600"></div>
+                <span class="ml-3 text-slate-500 text-sm">กำลังลองโหลดใหม่...</span>
+            </div>
+        `;
+        this.loadScriptOnce(src, globalName, callback, 1);
     },
 
     renderRoute(route, data) {
@@ -656,6 +714,8 @@ const App = {
         }
     }
 };
+
+window.App = App;
 
 document.addEventListener('DOMContentLoaded', () => {
     App.init();

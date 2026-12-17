@@ -19,7 +19,7 @@ window.ExamsModule = {
                         <p class="text-slate-500 text-xs sm:text-sm">เปิด-ปิดรอบสอบ คัดลอกรหัสหรือลิงก์ให้นักเรียนเข้าสอบได้ทันที</p>
                     </div>
                 </div>
-                <button class="premium-btn gap-2" onclick="ExamsModule.openFormModal()">
+                <button class="premium-btn gap-2 w-full sm:w-auto" onclick="ExamsModule.openFormModal()">
                     + สร้างชุดข้อสอบใหม่
                 </button>
             </div>
@@ -109,14 +109,16 @@ window.ExamsModule = {
     },
 
     async loadExams() {
-        try {
-            this.state.exams = await App.getExamsCached(true);
-            document.getElementById('exams-loader').classList.add('hidden');
+        const paint = (list) => {
+            this.state.exams = list;
+            const loader = document.getElementById('exams-loader');
             const grid = document.getElementById('exams-grid');
+            if (!grid) return;
+            if (loader) loader.classList.add('hidden');
             grid.classList.remove('hidden');
 
             if (this.state.exams.length === 0) {
-                grid.innerHTML = `<div class="col-span-full glass-panel rounded-2xl p-12 text-center text-slate-500">ยังไม่มีชุดข้อสอบ กดปุ่ม "+ สร้างชุดข้อสอบใหม่" หรือรันฟังก์ชัน seedMidtermExams_2_69() ใน Apps Script</div>`;
+                grid.innerHTML = `<div class="col-span-full glass-panel rounded-2xl p-12 text-center text-slate-500">ยังไม่มีชุดข้อสอบ กดปุ่ม "+ สร้างชุดข้อสอบใหม่" หรือรันฟังก์ชัน reseedAllMidtermExams_2_69() ใน Apps Script</div>`;
                 return;
             }
 
@@ -124,13 +126,13 @@ window.ExamsModule = {
                 const isActive = String(e.status) === 'Active';
                 const showRes = e.showResultImmediately === true || String(e.showResultImmediately).toLowerCase() === 'true';
                 return `
-                    <div class="glass-panel rounded-2xl p-5 flex flex-col border-t-4 ${isActive ? 'border-t-emerald-500' : 'border-t-slate-300'} hover-lift">
+                    <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col border-t-4 ${isActive ? 'border-t-emerald-500' : 'border-t-slate-300'} hover-lift">
                         <div class="flex justify-between items-start gap-2 mb-3">
-                            <div>
+                            <div class="min-w-0">
                                 <span class="inline-block px-2.5 py-0.5 rounded-lg bg-primary-50 text-primary-700 font-mono font-bold text-xs tracking-wider mb-1.5">
                                     รหัส: ${App.escapeHtml(e.examCode || '-')}
                                 </span>
-                                <h3 class="text-base font-bold text-slate-800 leading-snug">${App.escapeHtml(e.name)}</h3>
+                                <h3 class="text-base font-bold text-slate-800 leading-snug break-words">${App.escapeHtml(e.name)}</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">${App.escapeHtml(e.subject)} ${e.grade ? '• ม.' + App.escapeHtml(e.grade) : ''}</p>
                             </div>
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
@@ -145,25 +147,32 @@ window.ExamsModule = {
                         </div>
 
                         <!-- ปุ่มคัดลอกลิงก์เข้าสอบตรง -->
-                        <div class="flex gap-2 mb-3">
-                            <button onclick="ExamsModule.copyDirectLink('${App.escapeHtml(e.examCode)}')" class="flex-1 text-xs font-semibold py-2 px-3 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors">
+                        <div class="flex flex-wrap gap-2 mb-3">
+                            <button onclick="ExamsModule.copyDirectLink('${App.escapeHtml(e.examCode)}')" class="flex-1 min-w-[140px] text-xs font-semibold py-2.5 px-3 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors">
                                 🔗 คัดลอกลิงก์เข้าสอบ
                             </button>
-                            <button onclick="ExamsModule.toggleStatus('${e.id}', '${isActive ? 'Closed' : 'Active'}')" class="text-xs font-semibold py-2 px-3 rounded-xl border transition-colors ${isActive ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                            <button onclick="ExamsModule.toggleStatus('${e.id}', '${isActive ? 'Closed' : 'Active'}')" class="text-xs font-semibold py-2.5 px-3 rounded-xl border transition-colors ${isActive ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
                                 ${isActive ? 'ปิดรอบสอบ' : 'เปิดสอบ'}
                             </button>
                         </div>
 
                         <div class="mt-auto pt-3 border-t border-slate-100 flex items-center gap-2 text-xs">
-                            <button onclick="App.navigate('questions', { examId: '${e.id}' })" class="premium-btn-outline flex-1 py-1.5 text-xs">ดูข้อสอบ</button>
-                            <button onclick="ExamsModule.openFormModal('${e.id}')" class="premium-btn-outline py-1.5 px-3 text-xs">ตั้งค่า</button>
-                            <button onclick="ExamsModule.deleteExam('${e.id}', '${App.escapeHtml(e.name)}')" class="text-rose-500 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-medium">ลบ</button>
+                            <button onclick="App.navigate('questions', { examId: '${e.id}' })" class="premium-btn-outline flex-1 py-2 text-xs">ดูข้อสอบ</button>
+                            <button onclick="ExamsModule.openFormModal('${e.id}')" class="premium-btn-outline py-2 px-3 text-xs">ตั้งค่า</button>
+                            <button onclick="ExamsModule.deleteExam('${e.id}', '${App.escapeHtml(e.name)}')" class="text-rose-500 hover:bg-rose-50 px-2.5 py-2 rounded-lg font-medium">ลบ</button>
                         </div>
                     </div>
                 `;
             }).join('');
+        };
+
+        const cached = App.cache.get('exams', 180000);
+        if (Array.isArray(cached)) paint(cached);
+        try {
+            const fresh = await App.getExamsCached(true);
+            paint(fresh);
         } catch (err) {
-            App.toast('โหลดชุดข้อสอบไม่สำเร็จ: ' + err.message, 'error');
+            if (!cached) App.toast('โหลดชุดข้อสอบไม่สำเร็จ: ' + err.message, 'error');
         }
     },
 

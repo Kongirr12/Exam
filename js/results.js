@@ -20,7 +20,7 @@ window.ResultsModule = {
                         <p class="text-slate-500 text-xs sm:text-sm">ดูคะแนนแยกตามห้อง วิเคราะห์ความยากง่าย และส่งออก CSV เปิดใน Excel ส่ง ปพ.5</p>
                     </div>
                 </div>
-                <button class="premium-btn gap-2" onclick="ResultsModule.exportCSV()">
+                <button class="premium-btn gap-2 w-full sm:w-auto" onclick="ResultsModule.exportCSV()">
                     ⬇ ส่งออก CSV (เปิดใน Excel ภาษาไทยชัด)
                 </button>
             </div>
@@ -53,9 +53,12 @@ window.ResultsModule = {
                     </div>
                 </div>
 
-                <div class="glass-panel p-5 rounded-2xl">
+                <div class="glass-panel p-4 sm:p-5 rounded-2xl">
                     <h3 class="text-base font-bold text-slate-800 mb-4">ตารางคะแนนรายบุคคล (เรียงตามห้องและเลขที่)</h3>
-                    <div class="overflow-x-auto">
+                    <!-- Mobile Card List -->
+                    <div id="student-results-cards" class="md:hidden space-y-3"></div>
+                    <!-- Desktop Table -->
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left text-xs sm:text-sm text-slate-600">
                             <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                                 <tr>
@@ -188,35 +191,62 @@ window.ResultsModule = {
 
     renderTable() {
         const tbody = document.getElementById('student-results-list');
+        const cards = document.getElementById('student-results-cards');
         const list = this.state.data.students || [];
         if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">ยังไม่มีข้อมูลการส่งข้อสอบในเงื่อนไขที่เลือก</td></tr>`;
+            if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">ยังไม่มีข้อมูลการส่งข้อสอบในเงื่อนไขที่เลือก</td></tr>`;
+            if (cards) cards.innerHTML = `<div class="py-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลการส่งข้อสอบในเงื่อนไขที่เลือก</div>`;
             return;
         }
 
-        tbody.innerHTML = list.map(s => `
-            <tr class="hover:bg-slate-50/70">
-                <td class="px-3 py-3 font-semibold text-slate-700">${App.escapeHtml(s.gradeRoom)}</td>
-                <td class="px-3 py-3">${App.escapeHtml(s.seatNo)}</td>
-                <td class="px-3 py-3 font-medium text-slate-800">${App.escapeHtml(s.studentName)}</td>
-                <td class="px-3 py-3 text-center">${s.autoScore}</td>
-                <td class="px-3 py-3 text-center">${s.manualScore}</td>
-                <td class="px-3 py-3 text-center font-bold text-primary-700">${s.totalScore}/${s.maxScore} <span class="text-[11px] font-normal text-slate-400">(${s.percentage}%)</span></td>
-                <td class="px-3 py-3 text-center">
-                    <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.cheatCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'}">${s.cheatCount}</span>
-                </td>
-                <td class="px-3 py-3 text-center">
-                    ${s.gradingStatus === 'Pending'
-                        ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">รอตรวจอัตนัย</span>`
-                        : (s.passed
-                            ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">ผ่าน</span>`
-                            : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">ไม่ผ่าน</span>`)}
-                </td>
-                <td class="px-3 py-3 text-right">
-                    <button onclick="ResultsModule.viewDetail('${s.id}')" class="text-primary-600 hover:underline font-semibold text-xs">ดูคำตอบ</button>
-                </td>
-            </tr>
-        `).join('');
+        const badgeOf = (s) => s.gradingStatus === 'Pending'
+            ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">รอตรวจอัตนัย</span>`
+            : (s.passed
+                ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">ผ่าน</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">ไม่ผ่าน</span>`);
+
+        if (cards) {
+            cards.innerHTML = list.map(s => `
+                <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-xs space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-800 text-sm truncate">${App.escapeHtml(s.studentName)}</p>
+                            <p class="text-xs text-slate-500">${App.escapeHtml(s.gradeRoom)} • เลขที่ ${App.escapeHtml(s.seatNo)}</p>
+                        </div>
+                        ${badgeOf(s)}
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2 text-center text-xs">
+                        <div><span class="text-slate-400 block text-[11px]">ปรนัย</span><strong class="text-slate-700">${s.autoScore}</strong></div>
+                        <div><span class="text-slate-400 block text-[11px]">อัตนัย</span><strong class="text-slate-700">${s.manualScore}</strong></div>
+                        <div><span class="text-slate-400 block text-[11px]">รวม</span><strong class="text-primary-700">${s.totalScore}/${s.maxScore}</strong></div>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 text-xs">
+                        <span class="px-2 py-0.5 rounded-full font-bold ${s.cheatCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'}">สลับแท็บ: ${s.cheatCount}</span>
+                        <button onclick="ResultsModule.viewDetail('${s.id}')" class="text-primary-600 font-bold px-3 py-1.5 rounded-lg bg-primary-50">ดูคำตอบ →</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        if (tbody) {
+            tbody.innerHTML = list.map(s => `
+                <tr class="hover:bg-slate-50/70">
+                    <td class="px-3 py-3 font-semibold text-slate-700">${App.escapeHtml(s.gradeRoom)}</td>
+                    <td class="px-3 py-3">${App.escapeHtml(s.seatNo)}</td>
+                    <td class="px-3 py-3 font-medium text-slate-800">${App.escapeHtml(s.studentName)}</td>
+                    <td class="px-3 py-3 text-center">${s.autoScore}</td>
+                    <td class="px-3 py-3 text-center">${s.manualScore}</td>
+                    <td class="px-3 py-3 text-center font-bold text-primary-700">${s.totalScore}/${s.maxScore} <span class="text-[11px] font-normal text-slate-400">(${s.percentage}%)</span></td>
+                    <td class="px-3 py-3 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.cheatCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'}">${s.cheatCount}</span>
+                    </td>
+                    <td class="px-3 py-3 text-center">${badgeOf(s)}</td>
+                    <td class="px-3 py-3 text-right">
+                        <button onclick="ResultsModule.viewDetail('${s.id}')" class="text-primary-600 hover:underline font-semibold text-xs">ดูคำตอบ</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
     },
 
     async viewDetail(subId) {

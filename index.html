@@ -2,7 +2,8 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2563eb">
     <title>ExamGuard — ระบบสอบออนไลน์ โรงเรียนมหาชัยพิทยาคาร</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='grad' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%232563eb'/><stop offset='100%' stop-color='%234f46e5'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23grad)'/><text x='50%' y='53%' dominant-baseline='central' text-anchor='middle' font-family='system-ui, sans-serif' font-size='62' font-weight='bold' fill='white'>E</text></svg>" id="favicon">
 
@@ -95,16 +96,40 @@
         }
         .animate-fade-in { animation: fadeIn 0.28s ease-out forwards; }
 
+        html, body {
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button, a, label, select {
+            touch-action: manipulation;
+        }
+
+        /* ป้องกัน iOS Safari ซูมหน้าจออัตโนมัติเวลาแตะช่องกรอกข้อความบนมือถือ */
+        @media (max-width: 640px) {
+            input, textarea, select {
+                font-size: 16px !important;
+            }
+        }
+
+        .safe-top {
+            padding-top: max(0.5rem, env(safe-area-inset-top));
+        }
+
+        .safe-bottom {
+            padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+        }
+
         .premium-input {
-            @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm sm:text-base outline-none transition-all duration-200 hover:border-slate-300 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15 placeholder-slate-400;
+            @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 sm:px-4 py-2.5 sm:py-3 text-base outline-none transition-all duration-200 hover:border-slate-300 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15 placeholder-slate-400;
         }
 
         .premium-btn {
-            @apply inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-primary-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:from-primary-500 hover:to-indigo-500 hover:shadow-lg hover:shadow-primary-500/25 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+            @apply inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-primary-600 to-indigo-600 px-4 sm:px-5 py-2.5 text-sm font-semibold text-white transition-all hover:from-primary-500 hover:to-indigo-500 hover:shadow-lg hover:shadow-primary-500/25 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed min-h-[42px];
         }
 
         .premium-btn-outline {
-            @apply inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+            @apply inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 sm:px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed min-h-[42px];
         }
 
         .exam-no-select {
@@ -124,39 +149,41 @@
 
     <!-- Navbar -->
     <nav id="navbar" class="glass-header sticky top-0 z-40 w-full border-b border-slate-200/70">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 items-center">
-                <button onclick="App.goHome()" class="flex items-center gap-2.5 text-left group">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-600 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-primary-500/25 group-hover:scale-105 transition-transform">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-14 sm:h-16 items-center gap-2">
+                <button onclick="App.goHome()" class="flex items-center gap-2 sm:gap-2.5 text-left group min-w-0">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-primary-600 to-indigo-600 flex items-center justify-center text-white font-bold text-base sm:text-lg shadow-md shadow-primary-500/25 group-hover:scale-105 transition-transform shrink-0">
                         E
                     </div>
-                    <div>
-                        <span class="font-bold text-lg tracking-tight text-slate-800 block leading-none">ExamGuard</span>
-                        <span class="text-[11px] text-slate-500 hidden sm:block">ระบบสอบออนไลน์ โรงเรียนมหาชัยพิทยาคาร</span>
+                    <div class="min-w-0">
+                        <span class="font-bold text-base sm:text-lg tracking-tight text-slate-800 block leading-none truncate">ExamGuard</span>
+                        <span class="text-[11px] text-slate-500 hidden sm:block truncate">ระบบสอบออนไลน์ โรงเรียนมหาชัยพิทยาคาร</span>
                     </div>
                 </button>
-                <div id="nav-actions" class="flex items-center gap-3"></div>
+                <div id="nav-actions" class="flex items-center gap-1.5 sm:gap-3 shrink-0"></div>
             </div>
         </div>
     </nav>
 
     <!-- Main Content Area -->
-    <main id="app-container" class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative">
+    <main id="app-container" class="flex-grow w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 relative">
         <div class="flex justify-center items-center h-64">
             <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600"></div>
         </div>
     </main>
 
     <!-- Global Toast Notification -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-[120] space-y-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed top-16 inset-x-3 sm:top-auto sm:inset-x-auto sm:bottom-5 sm:right-5 z-[120] flex flex-col items-center sm:items-end space-y-2 pointer-events-none"></div>
 
     <!-- Image Zoom Lightbox Modal -->
-    <div id="img-lightbox" class="fixed inset-0 z-[130] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4" onclick="closeImageLightbox()">
-        <div class="relative max-w-5xl max-h-[92vh] flex flex-col items-center" onclick="event.stopPropagation()">
-            <button onclick="closeImageLightbox()" class="absolute -top-11 right-0 text-white/90 hover:text-white bg-white/15 hover:bg-white/25 rounded-full px-4 py-1.5 text-sm font-medium flex items-center gap-1.5">
-                ✕ ปิดภาพ (ESC)
-            </button>
-            <img id="img-lightbox-src" src="" alt="ภาพประกอบข้อสอบ" class="max-w-full max-h-[85vh] rounded-xl shadow-2xl bg-white p-1.5 object-contain">
+    <div id="img-lightbox" class="fixed inset-0 z-[130] hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-2.5 sm:p-4" onclick="closeImageLightbox()">
+        <div class="relative max-w-5xl w-full max-h-[92dvh] flex flex-col items-center gap-2.5" onclick="event.stopPropagation()">
+            <div class="w-full flex justify-end">
+                <button onclick="closeImageLightbox()" class="text-white/95 hover:text-white bg-white/15 hover:bg-white/25 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                    ✕ ปิดภาพ
+                </button>
+            </div>
+            <img id="img-lightbox-src" src="" alt="ภาพประกอบข้อสอบ" class="max-w-full max-h-[80dvh] rounded-xl shadow-2xl bg-white p-1.5 object-contain">
         </div>
     </div>
 
@@ -179,18 +206,18 @@
     </script>
 
     <!-- Core App Scripts -->
-    <script src="js/api.js?v=2.4"></script>
-    <script src="js/anticheat.js?v=2.4"></script>
-    <script src="js/app.js?v=2.4"></script>
+    <script src="js/api.js?v=2.5"></script>
+    <script src="js/anticheat.js?v=2.5"></script>
+    <script src="js/app.js?v=2.5"></script>
 
     <!-- Feature Modules (defer: ไม่หน่วงการเปิดหน้าแรก และป้องกันโหลดโมดูลไม่สำเร็จเมื่อเน็ตสะดุด) -->
-    <script defer src="js/exam_runner.js?v=2.4"></script>
-    <script defer src="js/users.js?v=2.4"></script>
-    <script defer src="js/exams.js?v=2.4"></script>
-    <script defer src="js/images.js?v=2.4"></script>
-    <script defer src="js/questions.js?v=2.4"></script>
-    <script defer src="js/proctoring.js?v=2.4"></script>
-    <script defer src="js/grading.js?v=2.4"></script>
-    <script defer src="js/results.js?v=2.4"></script>
+    <script defer src="js/exam_runner.js?v=2.5"></script>
+    <script defer src="js/users.js?v=2.5"></script>
+    <script defer src="js/exams.js?v=2.5"></script>
+    <script defer src="js/images.js?v=2.5"></script>
+    <script defer src="js/questions.js?v=2.5"></script>
+    <script defer src="js/proctoring.js?v=2.5"></script>
+    <script defer src="js/grading.js?v=2.5"></script>
+    <script defer src="js/results.js?v=2.5"></script>
 </body>
 </html>

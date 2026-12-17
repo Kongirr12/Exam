@@ -99,41 +99,44 @@ window.ExamRunner = {
 
     renderLayout() {
         const stu = this.student;
-        App.container.className = 'w-full h-screen fixed inset-0 z-40 bg-slate-50 flex flex-col overflow-hidden exam-no-select';
+        App.container.className = 'w-full h-screen h-[100dvh] fixed inset-0 z-40 bg-slate-50 flex flex-col overflow-hidden exam-no-select';
 
         App.container.innerHTML = `
-            <!-- Exam Header -->
-            <header class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3 shrink-0 z-20 shadow-sm">
-                <div class="min-w-0">
-                    <h1 class="text-sm sm:text-base font-bold text-slate-800 truncate">${App.escapeHtml(this.exam.name)}</h1>
-                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] sm:text-xs text-slate-500">
-                        <span class="font-medium text-primary-700">${App.escapeHtml(stu.name)}</span>
-                        <span>• ${App.escapeHtml(stu.gradeRoom)} เลขที่ ${App.escapeHtml(stu.seatNo)}</span>
-                        <span id="autosave-status" class="text-emerald-600 hidden sm:inline">• บันทึกอัตโนมัติพร้อม</span>
-                        <span id="cheat-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold"></span>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-                    <div class="text-right">
-                        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block leading-none">เวลาคงเหลือ</span>
-                        <div id="exam-timer" class="text-lg sm:text-2xl font-mono font-bold text-slate-800 tabular-nums leading-tight">--:--:--</div>
+            <!-- Exam Header (Responsive: Compact & Clear on Phones) -->
+            <header class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2 sm:py-2.5 safe-top shrink-0 z-20 shadow-sm">
+                <div class="flex items-center justify-between gap-2 sm:gap-3">
+                    <div class="min-w-0 flex-1">
+                        <h1 class="text-xs sm:text-base font-bold text-slate-800 truncate">${App.escapeHtml(this.exam.name)}</h1>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-slate-500">
+                            <span class="font-medium text-primary-700 truncate max-w-[140px] sm:max-w-none">${App.escapeHtml(stu.name)}</span>
+                            <span class="shrink-0">• ${App.escapeHtml(stu.gradeRoom)} เลขที่ ${App.escapeHtml(stu.seatNo)}</span>
+                            <span id="autosave-status" class="text-emerald-600 hidden md:inline">• บันทึกอัตโนมัติพร้อม</span>
+                            <span id="cheat-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px] sm:text-xs"></span>
+                        </div>
                     </div>
 
-                    <button onclick="ExamRunner.toggleMobilePalette()" class="lg:hidden premium-btn-outline px-3 py-2 text-xs">
-                        ผังข้อสอบ
-                    </button>
+                    <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+                        <div class="text-right bg-slate-50 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-xl border border-slate-200/80 sm:border-0">
+                            <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-semibold block leading-none">เวลาเหลือ</span>
+                            <div id="exam-timer" class="text-sm sm:text-2xl font-mono font-bold text-slate-800 tabular-nums leading-tight">--:--</div>
+                        </div>
 
-                    <button onclick="ExamRunner.openReviewModal()" class="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md shadow-emerald-500/20 transition-all">
-                        ส่งข้อสอบ
-                    </button>
+                        <button onclick="ExamRunner.openReviewModal()" class="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md shadow-emerald-500/20 transition-all active:scale-95 whitespace-nowrap">
+                            ส่งข้อสอบ
+                        </button>
+                    </div>
                 </div>
             </header>
+
+            <!-- Thin Live Progress Bar (Always Visible on Mobile) -->
+            <div class="w-full bg-slate-200/70 h-1 shrink-0">
+                <div id="top-progress-bar" class="bg-gradient-to-r from-primary-500 to-indigo-600 h-1 transition-all duration-300" style="width:0%"></div>
+            </div>
 
             <!-- Body -->
             <div class="flex flex-1 overflow-hidden relative">
                 <!-- Question Main Panel -->
-                <main class="flex-1 overflow-y-auto px-4 py-5 sm:p-8" id="question-container"></main>
+                <main class="flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:p-8" id="question-container"></main>
 
                 <!-- Desktop Palette Sidebar -->
                 <aside class="hidden lg:flex w-72 bg-white border-l border-slate-200 flex-col shrink-0">
@@ -142,26 +145,79 @@ window.ExamRunner = {
 
                 <!-- Mobile Palette Drawer -->
                 <div id="mobile-palette-modal" class="fixed inset-0 z-50 hidden lg:hidden">
-                    <div class="absolute inset-0 bg-slate-900/45 backdrop-blur-xs" onclick="ExamRunner.toggleMobilePalette()"></div>
-                    <div class="absolute right-0 top-0 bottom-0 w-80 max-w-[88vw] bg-white shadow-2xl flex flex-col">
-                        <div class="p-4 border-b border-slate-100 flex justify-between items-center">
+                    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="ExamRunner.toggleMobilePalette()"></div>
+                    <div class="absolute right-0 top-0 bottom-0 w-80 max-w-[90vw] h-[100dvh] bg-white shadow-2xl flex flex-col">
+                        <div class="p-4 safe-top border-b border-slate-100 flex justify-between items-center">
                             <h3 class="font-bold text-slate-800">ผังข้อสอบทั้งหมด</h3>
-                            <button onclick="ExamRunner.toggleMobilePalette()" class="text-slate-400 hover:text-slate-700 font-bold px-2 py-1">✕</button>
+                            <button onclick="ExamRunner.toggleMobilePalette()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold flex items-center justify-center">✕</button>
                         </div>
                         ${this.buildPaletteInnerHtml('mobile')}
                     </div>
                 </div>
             </div>
 
+            <!-- Mobile Thumb-Friendly Sticky Bottom Navigation Bar -->
+            <footer class="lg:hidden bg-white border-t border-slate-200 px-3 pt-2.5 safe-bottom shrink-0 z-20 shadow-[0_-4px_12px_-4px_rgba(15,23,42,0.08)]">
+                <div class="grid grid-cols-3 items-center gap-2 max-w-xl mx-auto">
+                    <button
+                        id="mob-prev-btn"
+                        onclick="ExamRunner.goToQuestion(ExamRunner.currentQIndex - 1)"
+                        class="premium-btn-outline py-2.5 px-2 text-xs sm:text-sm font-bold"
+                    >← ก่อนหน้า</button>
+
+                    <button
+                        onclick="ExamRunner.toggleMobilePalette()"
+                        class="flex flex-col items-center justify-center py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition-all min-h-[42px]"
+                    >
+                        <span id="mob-q-indicator" class="text-xs font-bold text-slate-800 leading-tight">ข้อ 1/${this.questions.length}</span>
+                        <span id="mob-ans-indicator" class="text-[10px] font-semibold text-primary-600 leading-tight">ตอบแล้ว 0 ข้อ ▾</span>
+                    </button>
+
+                    <button
+                        id="mob-next-btn"
+                        onclick="ExamRunner.handleMobileNext()"
+                        class="premium-btn py-2.5 px-2 text-xs sm:text-sm font-bold"
+                    >ถัดไป →</button>
+                </div>
+            </footer>
+
             <!-- Pre-Submit Review Modal -->
-            <div id="review-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+            <div id="review-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4">
                 <div class="absolute inset-0 bg-slate-900/55 backdrop-blur-sm" onclick="ExamRunner.closeReviewModal()"></div>
-                <div class="bg-white rounded-2xl max-w-lg w-full p-6 relative z-10 shadow-2xl animate-fade-in max-h-[88vh] overflow-y-auto" id="review-modal-body"></div>
+                <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 relative z-10 shadow-2xl animate-fade-in max-h-[88dvh] overflow-y-auto" id="review-modal-body"></div>
             </div>
         `;
 
         this.refreshAllPaletteButtons();
         this.goToQuestion(0);
+    },
+
+    handleMobileNext() {
+        if (this.currentQIndex >= this.questions.length - 1) {
+            this.openReviewModal();
+        } else {
+            this.goToQuestion(this.currentQIndex + 1);
+        }
+    },
+
+    updateMobileBottomBar() {
+        const prevBtn = document.getElementById('mob-prev-btn');
+        const nextBtn = document.getElementById('mob-next-btn');
+        const qInd = document.getElementById('mob-q-indicator');
+        const aInd = document.getElementById('mob-ans-indicator');
+        const isLast = this.currentQIndex >= this.questions.length - 1;
+        if (prevBtn) prevBtn.disabled = this.currentQIndex === 0;
+        if (qInd) qInd.textContent = `ข้อ ${this.currentQIndex + 1}/${this.questions.length}`;
+        if (aInd) aInd.textContent = `ตอบแล้ว ${this.getAnsweredCount()} ข้อ ▾`;
+        if (nextBtn) {
+            if (isLast) {
+                nextBtn.textContent = 'ส่งข้อสอบ ✓';
+                nextBtn.className = 'inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-2 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md active:scale-95 min-h-[42px]';
+            } else {
+                nextBtn.textContent = 'ถัดไป →';
+                nextBtn.className = 'premium-btn py-2.5 px-2 text-xs sm:text-sm font-bold';
+            }
+        }
     },
 
     buildPaletteInnerHtml(prefix) {
@@ -191,8 +247,8 @@ window.ExamRunner = {
                     `).join('')}
                 </div>
             </div>
-            <div class="p-4 border-t border-slate-100">
-                <button onclick="ExamRunner.openReviewModal()" class="premium-btn w-full py-2.5 text-sm">
+            <div class="p-4 safe-bottom border-t border-slate-100">
+                <button onclick="if('${prefix}'==='mobile') ExamRunner.toggleMobilePalette(); ExamRunner.openReviewModal();" class="premium-btn w-full py-2.5 text-sm">
                     ตรวจสอบและส่งข้อสอบ
                 </button>
             </div>
@@ -229,6 +285,9 @@ window.ExamRunner = {
         const total = this.questions.length || 1;
         const pct = Math.round((answered / total) * 100);
 
+        const topBar = document.getElementById('top-progress-bar');
+        if (topBar) topBar.style.width = `${pct}%`;
+
         ['desktop', 'mobile'].forEach(prefix => {
             const cEl = document.getElementById(`${prefix}-answered-counter`);
             const bEl = document.getElementById(`${prefix}-progress-bar`);
@@ -242,7 +301,7 @@ window.ExamRunner = {
                 const isFlag = !!this.flagged[q.id];
                 const isCurr = i === this.currentQIndex;
 
-                let cls = 'h-10 rounded-lg text-xs font-bold transition-all border ';
+                let cls = 'h-11 rounded-lg text-xs font-bold transition-all border ';
                 if (isFlag) {
                     cls += 'bg-amber-400 text-slate-900 border-amber-500 ';
                 } else if (isDone) {
@@ -256,6 +315,7 @@ window.ExamRunner = {
                 btn.className = cls;
             });
         });
+        this.updateMobileBottomBar();
     },
 
     toggleFlag(qId) {
@@ -288,12 +348,12 @@ window.ExamRunner = {
                         return `
                             <label
                                 onclick="ExamRunner.selectChoice('${q.id}', ${idx})"
-                                class="flex items-start gap-3.5 p-4 rounded-2xl border-2 cursor-pointer transition-all ${selected ? 'border-primary-600 bg-primary-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-primary-300 hover:bg-slate-50/70'}"
+                                class="flex items-start gap-3 p-3.5 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all active:scale-[0.99] ${selected ? 'border-primary-600 bg-primary-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-primary-300 hover:bg-slate-50/70'}"
                             >
                                 <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${selected ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-600'}">
                                     ${letter}
                                 </span>
-                                <span class="pt-1 text-sm sm:text-base font-medium text-slate-800 leading-relaxed latex-content flex-1">${App.escapeHtml(opt)}</span>
+                                <span class="pt-1 text-sm sm:text-base font-medium text-slate-800 leading-relaxed break-words latex-content flex-1 min-w-0">${App.escapeHtml(opt)}</span>
                                 ${selected ? '<span class="text-primary-600 font-bold pt-1 shrink-0">✓</span>' : ''}
                             </label>
                         `;
@@ -360,34 +420,34 @@ window.ExamRunner = {
         }
 
         const imageBlock = q.imageUrl ? `
-            <div class="mb-6 bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 text-center shadow-xs">
+            <div class="mb-4 sm:mb-6 bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-4 text-center shadow-xs">
                 <img
                     src="${App.escapeHtml(q.imageUrl)}"
                     alt="ภาพประกอบข้อที่ ${index + 1}"
                     onclick="openImageLightbox('${App.escapeHtml(q.imageUrl)}')"
-                    class="max-w-full max-h-[380px] mx-auto rounded-xl object-contain cursor-zoom-in hover:opacity-95 transition-opacity"
+                    class="max-w-full max-h-[40vh] sm:max-h-[380px] mx-auto rounded-xl object-contain cursor-zoom-in hover:opacity-95 transition-opacity"
                     loading="eager"
                 >
-                <p class="text-[11px] text-slate-400 mt-2">🔍 คลิกที่ภาพเพื่อขยายใหญ่</p>
+                <p class="text-[11px] text-slate-400 mt-1.5">🔍 แตะที่ภาพเพื่อขยายใหญ่</p>
             </div>
         ` : '';
 
         container.innerHTML = `
-            <div class="max-w-3xl mx-auto pb-16 animate-fade-in">
+            <div class="max-w-3xl mx-auto pb-8 lg:pb-16 animate-fade-in">
                 <!-- Section & Metadata -->
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                    <span class="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4">
+                    <span class="px-2.5 sm:px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-bold">
                         ${App.escapeHtml(q.section || 'ข้อสอบ')}
                     </span>
-                    <div class="flex items-center gap-2">
-                        <span class="px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold">
-                            ข้อที่ ${index + 1} / ${this.questions.length} • ${q.score} คะแนน
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <span class="px-2.5 sm:px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-[11px] sm:text-xs font-bold">
+                            ข้อที่ ${index + 1}/${this.questions.length} • ${q.score} คะแนน
                         </span>
                         <button
                             onclick="ExamRunner.toggleFlag('${q.id}')"
-                            class="px-3 py-1 rounded-full text-xs font-bold border transition-colors ${isFlagged ? 'bg-amber-400 border-amber-500 text-slate-900' : 'bg-white border-slate-200 text-slate-600 hover:border-amber-400'}"
+                            class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border transition-colors ${isFlagged ? 'bg-amber-400 border-amber-500 text-slate-900' : 'bg-white border-slate-200 text-slate-600 hover:border-amber-400'}"
                         >
-                            ${isFlagged ? '★ ปักหมุดแล้ว' : '☆ ปักหมุดทบทวน'}
+                            ${isFlagged ? '★ ปักหมุดแล้ว' : '☆ ปักหมุด'}
                         </button>
                     </div>
                 </div>
@@ -395,15 +455,15 @@ window.ExamRunner = {
                 ${imageBlock}
 
                 <!-- Question Stem -->
-                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 mb-5 shadow-xs">
-                    <h2 class="text-base sm:text-xl font-semibold text-slate-800 leading-relaxed whitespace-pre-line latex-content">${App.escapeHtml(q.content)}</h2>
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 mb-4 sm:mb-5 shadow-xs">
+                    <h2 class="text-base sm:text-xl font-semibold text-slate-800 leading-relaxed whitespace-pre-line break-words latex-content">${App.escapeHtml(q.content)}</h2>
                 </div>
 
                 <!-- Answer Area -->
-                <div class="mb-8">${inputHtml}</div>
+                <div class="mb-6 sm:mb-8">${inputHtml}</div>
 
-                <!-- Navigation Controls -->
-                <div class="flex items-center justify-between gap-3 pt-5 border-t border-slate-200">
+                <!-- Desktop Navigation Controls (Mobile uses sticky thumb bottom bar) -->
+                <div class="hidden lg:flex items-center justify-between gap-3 pt-5 border-t border-slate-200">
                     <button
                         onclick="ExamRunner.goToQuestion(${index - 1})"
                         class="premium-btn-outline px-5 py-2.5"
@@ -477,7 +537,7 @@ window.ExamRunner = {
             const m = Math.floor((sec % 3600) / 60);
             const s = sec % 60;
             const pad = n => String(n).padStart(2, '0');
-            el.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+            el.textContent = h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
             if (sec <= 300) {
                 el.classList.remove('text-slate-800');
                 el.classList.add('text-rose-600', 'animate-pulse');

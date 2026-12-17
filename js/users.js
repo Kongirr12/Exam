@@ -19,14 +19,17 @@ window.UsersModule = {
                         <p class="text-slate-500 text-xs sm:text-sm">นักเรียนไม่ต้องสร้างบัญชี สามารถเข้าสอบด่วนด้วยรหัสห้องสอบได้เลย</p>
                     </div>
                 </div>
-                <button class="premium-btn gap-2" onclick="UsersModule.openModal()">+ เพิ่มบัญชีครู/แอดมิน</button>
+                <button class="premium-btn gap-2 w-full md:w-auto" onclick="UsersModule.openModal()">+ เพิ่มบัญชีครู/แอดมิน</button>
             </div>
 
             <div class="glass-panel rounded-2xl overflow-hidden">
                 <div id="users-loader" class="flex justify-center py-12">
                     <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                 </div>
-                <div class="overflow-x-auto hidden" id="users-table-wrap">
+                <!-- Mobile Cards -->
+                <div id="users-cards" class="sm:hidden hidden divide-y divide-slate-100"></div>
+                <!-- Desktop Table -->
+                <div class="hidden sm:block overflow-x-auto" id="users-table-wrap">
                     <table class="w-full text-left text-sm text-slate-600">
                         <thead class="bg-slate-50 text-xs uppercase font-bold text-slate-500 border-b border-slate-200">
                             <tr>
@@ -95,9 +98,31 @@ window.UsersModule = {
         const loader = document.getElementById('users-loader');
         const wrap = document.getElementById('users-table-wrap');
         const tbody = document.getElementById('users-tbody');
+        const cards = document.getElementById('users-cards');
         if (!tbody) return;
         if (loader) loader.classList.add('hidden');
         if (wrap) wrap.classList.remove('hidden');
+        if (cards) {
+            cards.classList.remove('hidden');
+            cards.innerHTML = this.state.users.map(u => `
+                <div class="p-4 bg-white space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-800 text-sm truncate">${App.escapeHtml(u.name)}</p>
+                            <p class="text-xs font-mono text-slate-500">ID: ${App.escapeHtml(u.id)} • ${App.escapeHtml(u.email || '-')}</p>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${u.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${App.escapeHtml(u.status)}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.role === 'Admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${App.escapeHtml(u.role)}</span>
+                        <div class="flex gap-2">
+                            <button onclick="UsersModule.openModal('${App.escapeHtml(u.id)}')" class="text-primary-600 bg-primary-50 px-3 py-1.5 rounded-lg text-xs font-semibold">แก้ไข</button>
+                            <button onclick="UsersModule.deleteUser('${App.escapeHtml(u.id)}')" class="text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg text-xs font-semibold">ลบ</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
         tbody.innerHTML = this.state.users.map(u => `
             <tr class="hover:bg-slate-50/70">
                 <td class="px-5 py-3.5 font-mono font-semibold text-slate-800">${App.escapeHtml(u.id)}</td>

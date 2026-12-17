@@ -26,12 +26,12 @@ window.ProctoringModule = {
                         <p class="text-slate-500 text-xs sm:text-sm">ติดตามความคืบหน้า แจ้งเตือนสลับแท็บ สั่งส่งทันที หรือปลดล็อกให้สอบใหม่</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
                     <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        อัปเดตอัตโนมัติทุก 10 วิ
+                        อัปเดตทุก 10 วิ
                     </span>
-                    <button onclick="ProctoringModule.loadSessions(false)" class="premium-btn-outline text-xs py-1.5">↻ รีเฟรช</button>
+                    <button onclick="ProctoringModule.loadSessions(false)" class="premium-btn-outline text-xs py-2 ml-auto md:ml-0">↻ รีเฟรช</button>
                 </div>
             </div>
 
@@ -141,13 +141,13 @@ window.ProctoringModule = {
                         </button>
                     </div>
 
-                    <div class="mt-auto pt-3 border-t border-slate-100 flex justify-between items-center gap-2 text-xs">
+                    <div class="mt-auto pt-3 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2 text-xs">
                         ${!isSub ? `
-                            <button onclick="ProctoringModule.forceSubmit('${s.id}', '${App.escapeHtml(s.studentName)}')" class="text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold">
+                            <button onclick="ProctoringModule.forceSubmit('${s.id}', '${App.escapeHtml(s.studentName)}')" class="text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-lg font-bold">
                                 สั่งส่งทันที
                             </button>
                         ` : `<span class="text-emerald-600 font-medium">✓ บันทึกแล้ว</span>`}
-                        <button onclick="ProctoringModule.resetAttempt('${s.examId}', '${App.escapeHtml(s.gradeRoom)}', '${App.escapeHtml(s.seatNo)}', '${App.escapeHtml(s.studentName)}')" class="text-slate-600 hover:bg-slate-100 px-2.5 py-1.5 rounded-lg font-medium">
+                        <button onclick="ProctoringModule.resetAttempt('${s.examId}', '${App.escapeHtml(s.gradeRoom)}', '${App.escapeHtml(s.seatNo)}', '${App.escapeHtml(s.studentName)}')" class="text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg font-medium">
                             ↻ ปลดล็อกสอบใหม่
                         </button>
                     </div>

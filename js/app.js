@@ -150,7 +150,7 @@ const App = {
 
         if (route !== 'take_exam') {
             document.getElementById('navbar').style.display = 'block';
-            this.container.className = 'flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative';
+            this.container.className = 'flex-grow w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 relative';
         }
 
         this.renderRoute(route, data);
@@ -160,30 +160,30 @@ const App = {
     updateNav() {
         if (this.state.currentUser) {
             this.navActions.innerHTML = `
-                <div class="flex items-center gap-3">
-                    <span class="text-sm font-medium text-slate-600 hidden sm:inline-flex items-center gap-2">
+                <div class="flex items-center gap-1.5 sm:gap-3">
+                    <span class="text-sm font-medium text-slate-600 hidden md:inline-flex items-center gap-2">
                         ${this.escapeHtml(this.state.currentUser.name)}
                         <span class="px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 text-xs font-bold">${this.escapeHtml(this.state.currentUser.role)}</span>
                     </span>
-                    <button onclick="App.navigate('student_entry')" class="text-xs sm:text-sm text-primary-600 hover:text-primary-700 font-medium px-3 py-1.5 rounded-lg hover:bg-primary-50 transition-colors">
-                        หน้าเด็กเข้าสอบ
+                    <button onclick="App.navigate('student_entry')" class="text-xs sm:text-sm text-primary-600 hover:text-primary-700 font-medium px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-primary-50 transition-colors whitespace-nowrap">
+                        <span class="sm:hidden">หน้าสอบ</span><span class="hidden sm:inline">หน้าเด็กเข้าสอบ</span>
                     </button>
-                    <button onclick="App.logout()" class="text-xs sm:text-sm text-slate-500 hover:text-danger-600 font-medium px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors">
+                    <button onclick="App.logout()" class="text-xs sm:text-sm text-slate-500 hover:text-danger-600 font-medium px-2 sm:px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors whitespace-nowrap">
                         ออกจากระบบ
                     </button>
                 </div>
             `;
         } else if (this.state.currentRoute === 'teacher_login') {
             this.navActions.innerHTML = `
-                <button onclick="App.navigate('student_entry')" class="premium-btn-outline text-xs sm:text-sm py-2">
-                    ← กลับหน้าเข้าสอบนักเรียน
+                <button onclick="App.navigate('student_entry')" class="premium-btn-outline text-xs sm:text-sm py-2 px-3 min-h-[38px] whitespace-nowrap">
+                    ← หน้าเข้าสอบ
                 </button>
             `;
         } else {
             this.navActions.innerHTML = `
-                <button onclick="App.navigate('teacher_login')" class="premium-btn-outline text-xs sm:text-sm py-2 gap-1.5">
-                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                    สำหรับครู / ผู้คุมสอบ
+                <button onclick="App.navigate('teacher_login')" class="premium-btn-outline text-xs sm:text-sm py-2 px-3 min-h-[38px] gap-1.5 whitespace-nowrap">
+                    <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    <span class="sm:hidden">สำหรับครู</span><span class="hidden sm:inline">สำหรับครู / ผู้คุมสอบ</span>
                 </button>
             `;
         }
@@ -229,7 +229,7 @@ const App = {
 
         const script = document.createElement('script');
         script.dataset.loading = '1';
-        const cacheBust = attempt > 0 ? `?v=2.4&r=${Date.now()}` : '?v=2.4';
+        const cacheBust = attempt > 0 ? `?v=2.5&r=${Date.now()}` : '?v=2.5';
         script.src = basePath + cacheBust;
         script.onload = () => {
             script.dataset.loading = '0';
@@ -371,11 +371,13 @@ const App = {
                             id="examCodeInput"
                             value="${this.escapeHtml(prefill)}"
                             class="premium-input flex-1 uppercase font-mono font-bold tracking-widest text-center sm:text-left text-lg"
-                            placeholder="เช่น SCRATCH2, PYTHON3, GSITE5"
+                            placeholder="เช่น OFFICE1, SCRATCH2, PYTHON3"
                             autocomplete="off"
+                            autocapitalize="characters"
+                            enterkeyhint="go"
                             required
                         >
-                        <button type="submit" id="verifyCodeBtn" class="premium-btn sm:w-44 py-3 text-base">
+                        <button type="submit" id="verifyCodeBtn" class="premium-btn w-full sm:w-44 py-3 text-base">
                             ตรวจสอบรหัส
                         </button>
                     </form>
@@ -403,7 +405,7 @@ const App = {
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-1.5">เลขที่</label>
-                                    <input type="number" id="stuSeat" class="premium-input" min="1" max="65" placeholder="กรอกตัวเลข เช่น 12" required>
+                                    <input type="number" inputmode="numeric" pattern="[0-9]*" id="stuSeat" class="premium-input" min="1" max="65" placeholder="กรอกตัวเลข เช่น 12" required>
                                 </div>
                             </div>
 

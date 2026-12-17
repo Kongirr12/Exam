@@ -19,7 +19,7 @@ window.GradingModule = {
                         <p class="text-slate-500 text-xs sm:text-sm">ตรวจคำตอบข้อเขียนพร้อมแนวเฉลยและ Rubrics (คะแนนรวมจะอัปเดตอัตโนมัติ)</p>
                     </div>
                 </div>
-                <select id="grade-exam-filter" class="premium-input bg-white sm:w-72" onchange="GradingModule.loadPending()">
+                <select id="grade-exam-filter" class="premium-input bg-white w-full sm:w-72" onchange="GradingModule.loadPending()">
                     <option value="">ทุกชุดข้อสอบ</option>
                 </select>
             </div>
@@ -109,16 +109,18 @@ window.GradingModule = {
                         <div class="bg-white p-4 rounded-xl text-sm sm:text-base text-slate-800 whitespace-pre-wrap border-2 border-primary-100 font-medium">${App.escapeHtml(p.studentAnswer)}</div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                        <span class="text-xs font-bold text-slate-600 mr-1">ให้คะแนนด่วน:</span>
-                        ${quickScores.map(val => `
-                            <button type="button" onclick="document.getElementById('score-input-${idx}').value = '${val}'" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-primary-500 hover:text-primary-700 text-xs font-bold transition-colors">
-                                ${val}
-                            </button>
-                        `).join('')}
-                        <div class="flex items-center gap-2 ml-auto">
-                            <input type="number" id="score-input-${idx}" min="0" max="${p.maxScore}" step="0.5" placeholder="0–${p.maxScore}" class="premium-input w-24 py-1.5 text-center font-bold text-primary-700">
-                            <button id="grade-btn-${idx}" onclick="GradingModule.saveGrade(${idx}, '${p.id}')" class="premium-btn py-2 px-5">บันทึกคะแนน</button>
+                    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-slate-600 mr-1">ให้คะแนนด่วน:</span>
+                            ${quickScores.map(val => `
+                                <button type="button" onclick="document.getElementById('score-input-${idx}').value = '${val}'" class="min-w-[44px] h-10 px-3 rounded-lg bg-white border border-slate-200 hover:border-primary-500 hover:text-primary-700 active:scale-95 text-xs font-bold transition-all">
+                                    ${val}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
+                            <input type="number" inputmode="decimal" id="score-input-${idx}" min="0" max="${p.maxScore}" step="0.5" placeholder="0–${p.maxScore}" class="premium-input w-24 py-2 text-center font-bold text-primary-700">
+                            <button id="grade-btn-${idx}" onclick="GradingModule.saveGrade(${idx}, '${p.id}')" class="premium-btn flex-1 sm:flex-initial py-2.5 px-5">บันทึกคะแนน</button>
                         </div>
                     </div>
                 </div>
